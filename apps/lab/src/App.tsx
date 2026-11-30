@@ -1,9 +1,16 @@
-import { Button, Tabs, ToastProvider, useLocalStorage } from '@jobtrail/ui';
+import {
+    Badge,
+    Button,
+    Tabs,
+    ToastProvider,
+    useLocalStorage,
+} from '@jobtrail/ui';
 import { useEffect, useReducer, useState } from 'react';
 import './App.css';
 import Board from './pages/Board/Board';
 import List from './pages/List/List';
-import boardReducer, { type BoardItem } from './store/boardReducer';
+import { type BoardItem } from './store/boardReducer';
+import historyReducer from './store/historyReducer';
 
 type Theme = 'light' | 'dark';
 const THEME_KEY = 'theme';
@@ -66,7 +73,7 @@ const seedItems: BoardItem[] = [
 ];
 
 // The seed repeated up to 10000 items, each with a unique id and company name.
-const testItems: BoardItem[] = Array.from({ length: 1_000 }, (_, index) => {
+const testItems: BoardItem[] = Array.from({ length: 100 }, (_, index) => {
     const seed = seedItems[index % seedItems.length];
 
     return { ...seed, id: index + 1, company: `${seed.company} ${index + 1}` };
@@ -95,13 +102,19 @@ function App() {
 
     // Shared by Board and List: both stay mounted inside the tabs.
     const { getValue, setValue } = useLocalStorage<BoardItem[]>('board', []);
-    const [state, dispatch] = useReducer(boardReducer, null, () => ({
-        items: getValue() ?? testItems,
+    // const [state, dispatch] = useReducer(boardReducer, null, () => ({
+    //     items: getValue() ?? testItems,
+    // }));
+    const [state, dispatch] = useReducer(historyReducer, null, () => ({
+        past: [],
+        present: {
+            items: getValue() ?? testItems,
+        },
     }));
 
     useEffect(() => {
-        setValue(state.items);
-    }, [state.items]);
+        setValue(state.present.items);
+    }, [state.present.items]);
 
     // Theme CSS targets <html> (:root[data-theme="dark"]), not a nested element.
     useEffect(() => {
@@ -114,10 +127,31 @@ function App() {
         setInitialTheme(newTheme);
     };
 
+    const handleUndo = (event: globalThis.KeyboardEvent) => {
+        if ((event.metaKey || event.ctrlKey) && event.key === 'z') {
+            dispatch({
+                type: 'undo',
+            });
+        }
+    };
+
+    useEffect(() => {
+        window.addEventListener('keydown', handleUndo);
+
+        return () => window.removeEventListener('keydown', handleUndo);
+    }, []);
+
     return (
         <ToastProvider>
             <main>
-                <div style={{ margin: '16px 0px' }}>
+                <div
+                    style={{
+                        margin: '16px 0px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                    }}
+                >
                     <Button
                         variant="primary"
                         size="md"
@@ -125,6 +159,7 @@ function App() {
                     >
                         Toggle theme
                     </Button>
+                    <Badge>Command + Z</Badge>
                 </div>
                 <Tabs defaultValue="board" className="app--tabs">
                     <Tabs.List aria-label="View">
@@ -132,10 +167,13 @@ function App() {
                         <Tabs.Tab value="list">List</Tabs.Tab>
                     </Tabs.List>
                     <Tabs.Panel value="board" className="app--panel">
-                        <Board items={state.items} dispatch={dispatch} />
+                        <Board
+                            items={state.present.items}
+                            dispatch={dispatch}
+                        />
                     </Tabs.Panel>
                     <Tabs.Panel value="list" className="app--panel">
-                        <List items={state.items} />
+                        <List items={state.present.items} />
                     </Tabs.Panel>
                 </Tabs>
             </main>

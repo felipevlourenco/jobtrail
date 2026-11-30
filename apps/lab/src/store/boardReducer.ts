@@ -16,7 +16,7 @@ export type BoardAction = {
     beforeId?: number | null;
 };
 
-type BoardState = {
+export type BoardState = {
     items: BoardItem[];
 };
 
