@@ -8,6 +8,70 @@ import boardReducer, { type BoardItem } from './store/boardReducer';
 type Theme = 'light' | 'dark';
 const THEME_KEY = 'theme';
 
+const seedItems: BoardItem[] = [
+    {
+        id: 1,
+        company: 'Northstar',
+        role: 'Frontend Engineer',
+        state: 'done',
+    },
+    {
+        id: 2,
+        company: 'Brightside',
+        role: 'Product Designer',
+        state: 'done',
+    },
+    {
+        id: 3,
+        company: 'Acme',
+        role: 'Full Stack Developer',
+        state: 'in_progress',
+    },
+    {
+        id: 4,
+        company: 'Greenfield Labs',
+        role: 'Software Engineer',
+        state: 'in_progress',
+    },
+    {
+        id: 5,
+        company: 'Orbit',
+        role: 'Backend Engineer',
+        state: 'applied',
+    },
+    {
+        id: 6,
+        company: 'Paperplane',
+        role: 'QA Engineer',
+        state: 'applied',
+    },
+    {
+        id: 7,
+        company: 'Atlas',
+        role: 'UX Researcher',
+        state: 'applied',
+    },
+    {
+        id: 8,
+        company: 'Juniper',
+        role: 'Technical Writer',
+        state: 'done',
+    },
+    {
+        id: 9,
+        company: 'Cloudline',
+        role: 'Platform Engineer',
+        state: 'in_progress',
+    },
+];
+
+// The seed repeated up to 10000 items, each with a unique id and company name.
+const testItems: BoardItem[] = Array.from({ length: 10_000 }, (_, index) => {
+    const seed = seedItems[index % seedItems.length];
+
+    return { ...seed, id: index + 1, company: `${seed.company} ${index + 1}` };
+});
+
 const getInitialTheme = (): Theme => {
     if (window.localStorage) {
         const theme = localStorage.getItem(THEME_KEY);
@@ -32,7 +96,7 @@ function App() {
     // Shared by Board and List: both stay mounted inside the tabs.
     const { getValue, setValue } = useLocalStorage<BoardItem[]>('board', []);
     const [state, dispatch] = useReducer(boardReducer, {
-        items: getValue() || [],
+        items: getValue() || testItems,
     });
 
     useEffect(() => {

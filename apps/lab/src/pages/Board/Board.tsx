@@ -1,5 +1,4 @@
 import {
-    Card,
     Dialog,
     TextField,
     useDebounce,
@@ -7,8 +6,10 @@ import {
     useToast,
 } from '@jobtrail/ui';
 import {
+    useMemo,
     useRef,
     useState,
+    useTransition,
     type ChangeEvent,
     type Dispatch,
     type DragEvent,
@@ -21,63 +22,7 @@ import {
     type ItemState,
 } from '../../store/boardReducer';
 import './Board.css';
-
-// const testItems: BoardItem[] = [
-//     {
-//         id: 1,
-//         company: 'Northstar',
-//         role: 'Frontend Engineer',
-//         state: 'done',
-//     },
-//     {
-//         id: 2,
-//         company: 'Brightside',
-//         role: 'Product Designer',
-//         state: 'done',
-//     },
-//     {
-//         id: 3,
-//         company: 'Acme',
-//         role: 'Full Stack Developer',
-//         state: 'in_progress',
-//     },
-//     {
-//         id: 4,
-//         company: 'Greenfield Labs',
-//         role: 'Software Engineer',
-//         state: 'in_progress',
-//     },
-//     {
-//         id: 5,
-//         company: 'Orbit',
-//         role: 'Backend Engineer',
-//         state: 'applied',
-//     },
-//     {
-//         id: 6,
-//         company: 'Paperplane',
-//         role: 'QA Engineer',
-//         state: 'applied',
-//     },
-//     {
-//         id: 7,
-//         company: 'Atlas',
-//         role: 'UX Researcher',
-//         state: 'applied',
-//     },
-//     {
-//         id: 8,
-//         company: 'Juniper',
-//         role: 'Technical Writer',
-//         state: 'done',
-//     },
-//     {
-//         id: 9,
-//         company: 'Cloudline',
-//         role: 'Platform Engineer',
-//         state: 'in_progress',
-//     },
-// ];
+import BoardCard from './BoardCard';
 
 function Form({
     onSubmit,
@@ -119,6 +64,8 @@ type BoardProps = {
 };
 
 function Board({ items, dispatch }: BoardProps) {
+    const [query, setQuery] = useState('');
+    const [isPending, startTransition] = useTransition();
     const [debouncedQuery, setDebouncedQuery] = useState('');
     const debouncedChange = useDebounce(setDebouncedQuery);
     const { showToast } = useToast();
@@ -131,14 +78,18 @@ function Board({ items, dispatch }: BoardProps) {
     } | null>(null);
     const contentRef = useRef<HTMLDivElement>(null);
 
-    const filterdList = items.filter(
-        (item) =>
-            item.company
-                .toLocaleLowerCase()
-                .includes(debouncedQuery.toLocaleLowerCase()) ||
-            item.role
-                .toLocaleLowerCase()
-                .includes(debouncedQuery.toLocaleLowerCase()),
+    const filterdList = useMemo(
+        () =>
+            items.filter(
+                (item) =>
+                    item.company
+                        .toLocaleLowerCase()
+                        .includes(query.toLocaleLowerCase()) ||
+                    item.role
+                        .toLocaleLowerCase()
+                        .includes(query.toLocaleLowerCase()),
+            ),
+        [items, query],
     );
 
     const applied = filterdList.filter((item) => item.state === 'applied');
@@ -284,7 +235,7 @@ function Board({ items, dispatch }: BoardProps) {
 
     const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
         const { value } = event.target;
-        debouncedChange(value);
+        startTransition(() => setQuery(value));
     };
 
     return (
@@ -297,7 +248,12 @@ function Board({ items, dispatch }: BoardProps) {
                     <Form onSubmit={addItemHandler} />
                 </Dialog.Content>
             </Dialog>
-            <div className="board--content" ref={contentRef}>
+            <div
+                className="board--content"
+                ref={contentRef}
+                aria-busy={isPending}
+                style={{ opacity: isPending ? 0.6 : 1 }}
+            >
                 <section>
                     <h3 className="board--title">Ready</h3>
                     <ul
@@ -321,15 +277,7 @@ function Board({ items, dispatch }: BoardProps) {
                                 }
                                 onDragEnd={(event) => handleDragEnd(event)}
                             >
-                                <Card
-                                    id={item.id}
-                                    header={item.company}
-                                    className="board--card"
-                                >
-                                    <span className="board--card__role">
-                                        {item.role}
-                                    </span>
-                                </Card>
+                                <BoardCard item={item} />
                             </li>
                         ))}
                     </ul>
@@ -363,15 +311,7 @@ function Board({ items, dispatch }: BoardProps) {
                                 }
                                 onDragEnd={(event) => handleDragEnd(event)}
                             >
-                                <Card
-                                    id={item.id}
-                                    header={item.company}
-                                    className="board--card"
-                                >
-                                    <span className="board--card__role">
-                                        {item.role}
-                                    </span>
-                                </Card>
+                                <BoardCard item={item} />
                             </li>
                         ))}
                     </ul>
@@ -399,15 +339,7 @@ function Board({ items, dispatch }: BoardProps) {
                                 }
                                 onDragEnd={(event) => handleDragEnd(event)}
                             >
-                                <Card
-                                    id={item.id}
-                                    header={item.company}
-                                    className="board--card"
-                                >
-                                    <span className="board--card__role">
-                                        {item.role}
-                                    </span>
-                                </Card>
+                                <BoardCard item={item} />
                             </li>
                         ))}
                     </ul>
