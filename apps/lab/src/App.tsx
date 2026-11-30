@@ -66,7 +66,7 @@ const seedItems: BoardItem[] = [
 ];
 
 // The seed repeated up to 10000 items, each with a unique id and company name.
-const testItems: BoardItem[] = Array.from({ length: 10_000 }, (_, index) => {
+const testItems: BoardItem[] = Array.from({ length: 1_000 }, (_, index) => {
     const seed = seedItems[index % seedItems.length];
 
     return { ...seed, id: index + 1, company: `${seed.company} ${index + 1}` };
@@ -95,9 +95,9 @@ function App() {
 
     // Shared by Board and List: both stay mounted inside the tabs.
     const { getValue, setValue } = useLocalStorage<BoardItem[]>('board', []);
-    const [state, dispatch] = useReducer(boardReducer, {
-        items: getValue() || testItems,
-    });
+    const [state, dispatch] = useReducer(boardReducer, null, () => ({
+        items: getValue() ?? testItems,
+    }));
 
     useEffect(() => {
         setValue(state.items);

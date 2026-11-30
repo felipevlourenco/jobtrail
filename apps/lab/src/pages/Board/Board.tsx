@@ -6,6 +6,7 @@ import {
     useToast,
 } from '@jobtrail/ui';
 import {
+    useEffect,
     useMemo,
     useRef,
     useState,
@@ -23,6 +24,8 @@ import {
 } from '../../store/boardReducer';
 import './Board.css';
 import BoardCard from './BoardCard';
+
+const PAGE_SIZE = 50;
 
 function Form({
     onSubmit,
@@ -97,6 +100,37 @@ function Board({ items, dispatch }: BoardProps) {
         (item) => item.state === 'in_progress',
     );
     const done = filterdList.filter((item) => item.state === 'done');
+
+    const [limit, setLimit] = useState(PAGE_SIZE);
+    const sentinelRef = useRef<HTMLDivElement>(null);
+
+    const hasMore = [applied, inProgress, done].some(
+        (list) => list.length > limit,
+    );
+
+    useEffect(() => {
+        const sentinel = sentinelRef.current;
+
+        if (!sentinel) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    observer.disconnect();
+                    setLimit((current) => current + PAGE_SIZE);
+                }
+            },
+            {
+                rootMargin: '200px',
+            },
+        );
+
+        observer.observe(sentinel);
+
+        return () => observer.disconnect();
+    }, [limit, hasMore]);
 
     const readDraggedId = (dataTransfer: DataTransfer): number | null => {
         const rawId = dataTransfer.getData('id');
@@ -235,7 +269,10 @@ function Board({ items, dispatch }: BoardProps) {
 
     const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
         const { value } = event.target;
-        startTransition(() => setQuery(value));
+        startTransition(() => {
+            setQuery(value);
+            setLimit(PAGE_SIZE);
+        });
     };
 
     return (
@@ -263,7 +300,7 @@ function Board({ items, dispatch }: BoardProps) {
                         onDragLeave={handleDragLeave}
                         onDrop={(event) => handleDrop(event, 'applied')}
                     >
-                        {applied.map((item, index) => (
+                        {applied.slice(0, limit).map((item, index) => (
                             <li
                                 key={item.id}
                                 data-id={item.id}
@@ -293,7 +330,7 @@ function Board({ items, dispatch }: BoardProps) {
                         onDragLeave={handleDragLeave}
                         onDrop={(event) => handleDrop(event, 'in_progress')}
                     >
-                        {inProgress.map((item, index) => (
+                        {inProgress.slice(0, limit).map((item, index) => (
                             <li
                                 key={item.id}
                                 data-id={item.id}
@@ -325,7 +362,7 @@ function Board({ items, dispatch }: BoardProps) {
                         onDragLeave={handleDragLeave}
                         onDrop={(event) => handleDrop(event, 'done')}
                     >
-                        {done.map((item, index) => (
+                        {done.slice(0, limit).map((item, index) => (
                             <li
                                 key={item.id}
                                 data-id={item.id}
@@ -345,6 +382,7 @@ function Board({ items, dispatch }: BoardProps) {
                     </ul>
                 </section>
             </div>
+            <div ref={sentinelRef} aria-hidden="true" style={{ height: 1 }} />
         </div>
     );
 }
