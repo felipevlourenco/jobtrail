@@ -1,5 +1,5 @@
 import fastify from 'fastify';
-import healthRoutes from './routes/health.js';
+import routes from './routes/index.js';
 
 const isDevelopment = process.env.NODE_ENV !== 'production';
 
@@ -24,7 +24,7 @@ export function buildApp() {
         },
     });
 
-    app.register(healthRoutes);
+    app.register(routes);
 
     return app;
 }
