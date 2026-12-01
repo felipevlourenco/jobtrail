@@ -4,7 +4,7 @@
     "description": "",
     "main": "index.js",
     "scripts": {
-        "dev": "turbo dev --filter=lab",
+        "dev": "turbo dev --filter=lab --filter=api",
         "build": "turbo build",
         "typecheck": "turbo typecheck",
         "lint": "turbo lint",
