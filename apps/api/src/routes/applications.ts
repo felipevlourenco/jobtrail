@@ -1,151 +1,76 @@
 import {
     Application,
-    ApplicationSchema,
-    CreateApplication,
     CreateApplicationSchema,
-    UpdateApplication,
     UpdateApplicationSchema,
 } from '@jobtrail/schemas';
-import { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
+import { FastifyPluginAsync, FastifyReply } from 'fastify';
 
 let applications: Application[] = [];
 let nextId = 1;
 
-const applicationsRoutes: FastifyPluginAsync = async (app) => {
-    app.get('/applications', async (_, response: FastifyReply) => {
-        const applicationList =
-            ApplicationSchema.array().safeParse(applications);
+type IdRoute = { Params: { id: string } };
 
-        if (!applicationList.success) {
-            return response.status(422).send({
-                error: 'Invalid application data',
-            });
+const findIndexById = (id: string) =>
+    applications.findIndex((item) => item.id === Number(id));
+
+const notFound = (reply: FastifyReply) =>
+    reply.code(404).send({ error: 'Application not found' });
+
+const invalid = (reply: FastifyReply) =>
+    reply.code(422).send({ error: 'Invalid application data' });
+
+const applicationsRoutes: FastifyPluginAsync = async (app) => {
+    app.get('/applications', async () => ({ data: applications }));
+
+    app.get<IdRoute>('/applications/:id', async (request, reply) => {
+        const application = applications[findIndexById(request.params.id)];
+
+        return application ? { data: application } : notFound(reply);
+    });
+
+    app.post('/applications', async (request, reply) => {
+        const body = CreateApplicationSchema.safeParse(request.body);
+
+        if (!body.success) {
+            return invalid(reply);
         }
 
-        return response.status(200).send({
-            data: applicationList.data,
-        });
-    })
-        .get(
-            '/applications/:id',
-            async (
-                request: FastifyRequest<{ Params: { id: string } }>,
-                response: FastifyReply,
-            ) => {
-                const application = applications.find(
-                    (app) => app.id === Number(request.params.id),
-                );
+        const application: Application = { id: nextId++, ...body.data };
+        applications.push(application);
 
-                if (!application) {
-                    return response.status(404).send({
-                        error: 'Application not found',
-                    });
-                }
+        return reply.code(201).send({ data: application });
+    });
 
-                const applicationValidation =
-                    ApplicationSchema.safeParse(application);
+    app.patch<IdRoute>('/applications/:id', async (request, reply) => {
+        const body = UpdateApplicationSchema.safeParse(request.body);
 
-                if (!applicationValidation.success) {
-                    return response.status(422).send({
-                        error: 'Invalid application data',
-                    });
-                }
+        if (!body.success) {
+            return invalid(reply);
+        }
 
-                return response.status(200).send({
-                    data: applicationValidation.data,
-                });
-            },
-        )
-        .post(
-            '/applications',
-            async (
-                request: FastifyRequest<{ Body: CreateApplication }>,
-                response: FastifyReply,
-            ) => {
-                const applicationData = CreateApplicationSchema.safeParse(
-                    request.body,
-                );
+        const index = findIndexById(request.params.id);
 
-                if (!applicationData.success) {
-                    return response.status(422).send({
-                        error: 'Invalid application data',
-                    });
-                }
+        if (index === -1) {
+            return notFound(reply);
+        }
 
-                const application: Application = {
-                    id: nextId++,
-                    ...applicationData.data,
-                };
-                applications.push(application);
+        const updated = { ...applications[index]!, ...body.data };
+        applications[index] = updated;
 
-                return response.status(201).send({
-                    data: application,
-                });
-            },
-        )
-        .patch(
-            '/applications/:id',
-            async (
-                request: FastifyRequest<{
-                    Params: { id: string };
-                    Body: UpdateApplication;
-                }>,
-                response: FastifyReply,
-            ) => {
-                const applicationData = UpdateApplicationSchema.safeParse(
-                    request.body,
-                );
+        return { data: updated };
+    });
 
-                if (!applicationData.success) {
-                    return response.status(422).send({
-                        error: 'Invalid application data',
-                    });
-                }
+    app.delete<IdRoute>('/applications/:id', async (request, reply) => {
+        const index = findIndexById(request.params.id);
 
-                const index = applications.findIndex(
-                    (app) => app.id === Number(request.params.id),
-                );
+        if (index === -1) {
+            return notFound(reply);
+        }
 
-                if (index === -1) {
-                    return response.status(404).send({
-                        error: 'Application not found',
-                    });
-                }
+        applications.splice(index, 1);
 
-                const updated = {
-                    ...applications[index],
-                    ...applicationData.data,
-                };
-                applications[index] = updated;
-
-                return response.status(200).send({
-                    data: updated,
-                });
-            },
-        )
-        .delete(
-            '/applications/:id',
-            async (
-                request: FastifyRequest<{ Params: { id: string } }>,
-                response: FastifyReply,
-            ) => {
-                const index = applications.findIndex(
-                    (app) => app.id === Number(request.params.id),
-                );
-
-                if (index === -1) {
-                    return response.status(404).send({
-                        error: 'Application not found',
-                    });
-                }
-
-                applications = applications.filter(
-                    (app) => app.id !== Number(request.params.id),
-                );
-
-                return response.status(204).send();
-            },
-        );
+        return reply.code(204).send();
+    });
 };
 
 export default applicationsRoutes;
