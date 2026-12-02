@@ -20,60 +20,60 @@ const seedItems: BoardItem[] = [
         id: 1,
         company: 'Northstar',
         role: 'Frontend Engineer',
-        state: 'done',
+        stage: 'done',
     },
     {
         id: 2,
         company: 'Brightside',
         role: 'Product Designer',
-        state: 'done',
+        stage: 'done',
     },
     {
         id: 3,
         company: 'Acme',
         role: 'Full Stack Developer',
-        state: 'in_progress',
+        stage: 'in_progress',
     },
     {
         id: 4,
         company: 'Greenfield Labs',
         role: 'Software Engineer',
-        state: 'in_progress',
+        stage: 'in_progress',
     },
     {
         id: 5,
         company: 'Orbit',
         role: 'Backend Engineer',
-        state: 'applied',
+        stage: 'applied',
     },
     {
         id: 6,
         company: 'Paperplane',
         role: 'QA Engineer',
-        state: 'applied',
+        stage: 'applied',
     },
     {
         id: 7,
         company: 'Atlas',
         role: 'UX Researcher',
-        state: 'applied',
+        stage: 'applied',
     },
     {
         id: 8,
         company: 'Juniper',
         role: 'Technical Writer',
-        state: 'done',
+        stage: 'done',
     },
     {
         id: 9,
         company: 'Cloudline',
         role: 'Platform Engineer',
-        state: 'in_progress',
+        stage: 'in_progress',
     },
 ];
 
 // The seed repeated up to 10000 items, each with a unique id and company name.
-const testItems: BoardItem[] = Array.from({ length: 100 }, (_, index) => {
+const testItems: BoardItem[] = Array.from({ length: 10 }, (_, index) => {
     const seed = seedItems[index % seedItems.length];
 
     return { ...seed, id: index + 1, company: `${seed.company} ${index + 1}` };

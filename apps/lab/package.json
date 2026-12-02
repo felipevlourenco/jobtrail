@@ -13,6 +13,7 @@
         "test:watch": "vitest"
     },
     "dependencies": {
+        "@jobtrail/schemas": "workspace:*",
         "@jobtrail/tokens": "workspace:*",
         "@jobtrail/ui": "workspace:*",
         "react": "^19.3.1",

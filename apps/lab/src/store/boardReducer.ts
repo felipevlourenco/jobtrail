@@ -1,11 +1,6 @@
-export type ItemState = 'applied' | 'in_progress' | 'done';
+import type { Application } from '@jobtrail/schemas';
 
-export type BoardItem = {
-    id: number;
-    company: string;
-    role: string;
-    state: ItemState;
-};
+export type BoardItem = Application;
 
 type BoardActionType = 'add' | 'edit' | 'remove' | 'move';
 

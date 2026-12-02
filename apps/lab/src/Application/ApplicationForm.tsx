@@ -1,69 +1,53 @@
+import { CreateApplicationSchema, type CreateApplication } from '@jobtrail/schemas';
 import { Button, TextField } from '@jobtrail/ui';
 import { useState } from 'react';
 import './ApplicationForm.css';
 
-interface ApplicationFormProps {
-    onSubmit: ({ company, role }: { company: string; role: string }) => void;
-}
+// The form collects these fields; stage defaults in the schema.
+// Typed against the schema, so renaming a field there breaks this line.
+const fields = ['company', 'role'] as const satisfies (keyof CreateApplication)[];
+export type NewApplication = Pick<CreateApplication, (typeof fields)[number]>;
 
-interface ApplicationFormValues {
-    company: string;
-    role: string;
-}
-type Optional<T> = { [P in keyof T]?: T[P] };
+type Errors = Partial<Record<keyof CreateApplication, string>>;
 
-function parseApplication(formData: FormData): ApplicationFormValues {
-    return {
-        company: String(formData.get('company') ?? ''),
-        role: String(formData.get('role') ?? ''),
-    };
-}
-
-function ApplicationForm({ onSubmit }: ApplicationFormProps) {
+function ApplicationForm({
+    onSubmit,
+}: {
+    onSubmit: (application: NewApplication) => void;
+}) {
     const [formKey, setFormKey] = useState(0);
-    const [errors, setErrors] =
-        useState<Optional<ApplicationFormValues> | null>(null);
+    const [errors, setErrors] = useState<Errors>({});
 
     const handleAction = (formData: FormData) => {
-        const data = parseApplication(formData);
-        let err: Optional<ApplicationFormValues> = {};
+        const result = CreateApplicationSchema.safeParse(
+            Object.fromEntries(formData),
+        );
 
-        Object.entries(data).forEach(([key, value]) => {
-            if (value.length < 1) {
-                err = {
-                    ...err,
-                    [key]: 'required field',
-                };
+        if (!result.success) {
+            const next: Errors = {};
+            for (const issue of result.error.issues) {
+                next[issue.path[0] as keyof CreateApplication] ??= issue.message;
             }
-        });
-
-        if (Object.keys(err).length > 0) {
-            setErrors(err);
+            setErrors(next);
             return;
         }
 
-        // Submit
-        onSubmit({
-            company: data.company,
-            role: data.role,
-        });
-        setErrors(null);
+        onSubmit({ company: result.data.company, role: result.data.role });
+        setErrors({});
         setFormKey((key) => key + 1);
     };
 
     return (
         <form action={handleAction} key={formKey}>
             <div className="form-container">
-                <TextField
-                    name="company"
-                    placeholder="company"
-                    error={errors?.company}
-                />
-                <TextField
-                    name="role"
-                    placeholder="role"
-                    error={errors?.role}
-                />
+                {fields.map((field) => (
+                    <TextField
+                        key={field}
+                        name={field}
+                        placeholder={field}
+                        error={errors[field]}
+                    />
+                ))}
                 <Button type="submit">Submit</Button>
             </div>
         </form>

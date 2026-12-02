@@ -1,3 +1,4 @@
+import type { Stage } from '@jobtrail/schemas';
 import {
     Dialog,
     TextField,
@@ -16,12 +17,10 @@ import {
     type DragEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
-import ApplicationForm from '../../Application/ApplicationForm';
-import {
-    type BoardAction,
-    type BoardItem,
-    type ItemState,
-} from '../../store/boardReducer';
+import ApplicationForm, {
+    type NewApplication,
+} from '../../Application/ApplicationForm';
+import type { BoardAction, BoardItem } from '../../store/boardReducer';
 import './Board.css';
 import BoardCard from './BoardCard';
 
@@ -30,13 +29,13 @@ const PAGE_SIZE = 50;
 function Form({
     onSubmit,
 }: {
-    onSubmit: (item: { company: string; role: string }) => void;
+    onSubmit: (item: NewApplication) => void;
 }) {
     const { setOpen } = useDialog();
 
     return (
         <ApplicationForm
-            onSubmit={(item: { company: string; role: string }) => {
+            onSubmit={(item) => {
                 onSubmit(item);
                 setOpen(false);
             }}
@@ -76,7 +75,7 @@ function Board({ items, dispatch }: BoardProps) {
     // Where the held card would land: in `column`, before card `beforeId`
     // (null = at the end). Used to open a gap while dragging.
     const [dropTarget, setDropTarget] = useState<{
-        column: ItemState;
+        column: Stage;
         beforeId: number | null;
     } | null>(null);
     const contentRef = useRef<HTMLDivElement>(null);
@@ -95,11 +94,11 @@ function Board({ items, dispatch }: BoardProps) {
         [items, query],
     );
 
-    const applied = filterdList.filter((item) => item.state === 'applied');
+    const applied = filterdList.filter((item) => item.stage === 'applied');
     const inProgress = filterdList.filter(
-        (item) => item.state === 'in_progress',
+        (item) => item.stage === 'in_progress',
     );
-    const done = filterdList.filter((item) => item.state === 'done');
+    const done = filterdList.filter((item) => item.stage === 'done');
 
     const [limit, setLimit] = useState(PAGE_SIZE);
     const sentinelRef = useRef<HTMLDivElement>(null);
@@ -144,7 +143,7 @@ function Board({ items, dispatch }: BoardProps) {
         return Number.isInteger(id) ? id : null;
     };
 
-    const addItemHandler = (item: { company: string; role: string }) => {
+    const addItemHandler = (item: NewApplication) => {
         // Array order changes when cards are moved, so use the highest id.
         const lastId = Math.max(0, ...items.map((item) => item.id));
         dispatch({
@@ -152,7 +151,7 @@ function Board({ items, dispatch }: BoardProps) {
             payload: {
                 ...item,
                 id: lastId + 1,
-                state: 'applied',
+                stage: 'applied',
             },
         });
 
@@ -188,7 +187,7 @@ function Board({ items, dispatch }: BoardProps) {
         event.currentTarget.classList.remove('grab');
     };
 
-    const handleDragOver = (event: DragEvent, column: ItemState) => {
+    const handleDragOver = (event: DragEvent, column: Stage) => {
         event.preventDefault();
 
         const beforeId = getBeforeId(
@@ -220,7 +219,7 @@ function Board({ items, dispatch }: BoardProps) {
         setDropTarget(null);
     };
 
-    const handleDrop = (event: DragEvent, targetState: ItemState) => {
+    const handleDrop = (event: DragEvent, targetState: Stage) => {
         event.currentTarget.classList.remove('hover');
         setDropTarget(null);
 
@@ -230,7 +229,7 @@ function Board({ items, dispatch }: BoardProps) {
         if (draggedId && item) {
             const action = {
                 type: 'move' as const,
-                payload: { ...item, state: targetState },
+                payload: { ...item, stage: targetState },
                 beforeId: getBeforeId(
                     event.currentTarget as HTMLElement,
                     event.clientY,
@@ -255,7 +254,7 @@ function Board({ items, dispatch }: BoardProps) {
     };
 
     // Cards from the drop point downward slide down by the held card's height.
-    const itemClass = (column: ItemState, list: BoardItem[], index: number) => {
+    const itemClass = (column: Stage, list: BoardItem[], index: number) => {
         if (dropTarget?.column !== column || dropTarget.beforeId === null) {
             return undefined;
         }

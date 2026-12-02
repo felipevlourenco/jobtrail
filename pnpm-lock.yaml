@@ -203,6 +203,9 @@ importers:
 
   apps/lab:
     dependencies:
+      '@jobtrail/schemas':
+        specifier: workspace:*
+        version: link:../../packages/schemas
       '@jobtrail/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens

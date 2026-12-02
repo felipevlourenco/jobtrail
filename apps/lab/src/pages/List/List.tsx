@@ -1,8 +1,9 @@
+import type { Stage } from '@jobtrail/schemas';
 import { Badge, type BadgeVariant } from '@jobtrail/ui';
-import type { BoardItem, ItemState } from '../../store/boardReducer';
+import type { BoardItem } from '../../store/boardReducer';
 import './List.css';
 
-const STATUS: Record<ItemState, { label: string; variant: BadgeVariant }> = {
+const STATUS: Record<Stage, { label: string; variant: BadgeVariant }> = {
     applied: { label: 'Ready', variant: 'neutral' },
     in_progress: { label: 'In Progress', variant: 'warning' },
     done: { label: 'Done', variant: 'success' },
@@ -21,8 +22,8 @@ function List({ items }: { items: BoardItem[] }) {
                         <strong>{item.company}</strong>
                         <div>{item.role}</div>
                     </div>
-                    <Badge variant={STATUS[item.state].variant}>
-                        {STATUS[item.state].label}
+                    <Badge variant={STATUS[item.stage].variant}>
+                        {STATUS[item.stage].label}
                     </Badge>
                 </li>
             ))}

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import boardReducer, { type BoardItem } from './boardReducer';
 
-const item = (id: number, state: BoardItem['state'] = 'applied'): BoardItem => ({
+const item = (id: number, stage: BoardItem['stage'] = 'applied'): BoardItem => ({
     id,
     company: `Company ${id}`,
     role: `Role ${id}`,
-    state,
+    stage,
 });
 
 const ids = (items: BoardItem[]) => items.map((i) => i.id);
@@ -51,17 +51,17 @@ describe('boardReducer', () => {
 
     describe('move', () => {
         const state = { items: [item(1), item(2), item(3), item(4)] };
-        const move = (id: number, beforeId?: number | null, to: BoardItem['state'] = 'done') =>
+        const move = (id: number, beforeId?: number | null, to: BoardItem['stage'] = 'done') =>
             boardReducer(state, {
                 type: 'move',
-                payload: { ...item(id), state: to },
+                payload: { ...item(id), stage: to },
                 beforeId,
             });
 
         it('changes the item state', () => {
             const result = move(2);
 
-            expect(result.items.find((i) => i.id === 2)?.state).toBe('done');
+            expect(result.items.find((i) => i.id === 2)?.stage).toBe('done');
         });
 
         it('moves to the end when beforeId is null or missing', () => {
