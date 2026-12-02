@@ -48,7 +48,9 @@ export const applications = pgTable(
         // location: varchar('location', { length: 255 }),
         // url: text('url'),
         stage: applicationStageEnum('stage').default('applied').notNull(),
-        appliedAt: timestamp('applied_at', { withTimezone: true }),
+        appliedAt: timestamp('applied_at', { withTimezone: true })
+            .defaultNow()
+            .notNull(),
         createdAt: timestamp('created_at', { withTimezone: true })
             .defaultNow()
             .notNull(),

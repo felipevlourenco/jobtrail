@@ -8,6 +8,13 @@
       "when": 1796206031484,
       "tag": "0000_organic_paper_doll",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796216131112,
+      "tag": "0001_talented_puff_adder",
+      "breakpoints": true
     }
   ]
 }

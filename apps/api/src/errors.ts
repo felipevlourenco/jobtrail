@@ -1,5 +1,5 @@
-import { STATUS_CODES } from 'node:http';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { STATUS_CODES } from 'node:http';
 
 // Throw this from a route to send an error response, e.g.
 // throw new HttpError(404, 'Application 3 not found')
@@ -20,14 +20,17 @@ function problem(
     detail: string,
     extra = {},
 ) {
-    return reply.code(status).type('application/problem+json').send({
-        type: 'about:blank',
-        title: STATUS_CODES[status],
-        status,
-        detail,
-        instance: request.url,
-        ...extra,
-    });
+    return reply
+        .code(status)
+        .type('application/problem+json')
+        .send({
+            type: 'about:blank',
+            title: STATUS_CODES[status],
+            status,
+            detail,
+            instance: request.url,
+            ...extra,
+        });
 }
 
 export function errorHandler(
@@ -60,5 +63,10 @@ export function errorHandler(
 }
 
 export function notFoundHandler(request: FastifyRequest, reply: FastifyReply) {
-    return problem(request, reply, 404, `Route ${request.method} ${request.url} not found`);
+    return problem(
+        request,
+        reply,
+        404,
+        `Route ${request.method} ${request.url} not found`,
+    );
 }

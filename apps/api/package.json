@@ -19,6 +19,7 @@
     "type": "module",
     "dependencies": {
         "@jobtrail/schemas": "workspace:*",
+        "argon2": "^0.45.2",
         "dotenv": "^18.0.10",
         "drizzle-orm": "^0.45.4",
         "fastify": "^5.12.8",
