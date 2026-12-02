@@ -1,4 +1,18 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+
+// Replace the real Postgres plugin with a fake db that has no users,
+// so these tests need no DATABASE_URL.
+vi.mock('./plugins/database.js', async () => {
+    const { default: fp } = await import('fastify-plugin');
+
+    return {
+        default: fp(async (app) => {
+            app.decorate('db', {
+                query: { users: { findFirst: async () => undefined } },
+            } as never);
+        }),
+    };
+});
 
 // app.ts reads these when it loads, so set them before importing it.
 process.env.NODE_ENV = 'production';
@@ -11,7 +25,7 @@ it('returns Problem Details with a list of field errors', async () => {
     const response = await app.inject({
         method: 'POST',
         url: '/applications',
-        payload: { company: '  ', role: 'Dev', stage: 'nope' },
+        payload: { company: '  ', role: 'Dev' },
     });
 
     expect(response.statusCode).toBe(422);
@@ -22,7 +36,22 @@ it('returns Problem Details with a list of field errors', async () => {
         type: 'about:blank',
         status: 422,
         instance: '/applications',
-        errors: [{ field: 'company' }, { field: 'stage' }],
+        errors: [{ field: 'company' }, { field: 'userId' }],
+    });
+});
+
+it('returns Problem Details when the user does not exist', async () => {
+    const userId = '00000000-0000-4000-8000-000000000000';
+    const response = await app.inject({
+        method: 'POST',
+        url: '/applications',
+        payload: { company: 'Acme', role: 'Dev', userId },
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toMatchObject({
+        status: 404,
+        detail: `User ${userId} not found`,
     });
 });
 
@@ -34,7 +63,8 @@ it('reports a missing body as a "body" error', async () => {
 });
 
 it('returns Problem Details when the application does not exist', async () => {
-    const response = await app.inject({ url: '/applications/999' });
+    const uuid = '99999999-9999-9999-9999-999999999999';
+    const response = await app.inject({ url: `/applications/${uuid}` });
 
     expect(response.statusCode).toBe(404);
     expect(response.headers['content-type']).toContain(
@@ -42,8 +72,8 @@ it('returns Problem Details when the application does not exist', async () => {
     );
     expect(response.json()).toMatchObject({
         status: 404,
-        detail: 'Application 999 not found',
-        instance: '/applications/999',
+        detail: 'Route GET /applications/99999999-9999-9999-9999-999999999999 not found',
+        instance: '/applications/99999999-9999-9999-9999-999999999999',
     });
 });
 
@@ -66,5 +96,8 @@ it('returns Problem Details for malformed JSON', async () => {
     });
 
     expect(response.statusCode).toBe(400);
-    expect(response.json()).toMatchObject({ status: 400, title: 'Bad Request' });
+    expect(response.json()).toMatchObject({
+        status: 400,
+        title: 'Bad Request',
+    });
 });

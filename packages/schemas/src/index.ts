@@ -25,7 +25,7 @@ export const Stage = z.enum(['applied', 'in_progress', 'done']);
 export type Stage = z.infer<typeof Stage>;
 
 export const ApplicationSchema = z.object({
-    id: z.number().int().positive(),
+    id: z.uuid().nonempty(),
     company: z.string().trim().min(1),
     role: z.string().trim().min(1),
     stage: Stage,
@@ -35,7 +35,7 @@ export type Application = z.infer<typeof ApplicationSchema>;
 // The id is assigned by whoever stores the application.
 export const CreateApplicationSchema = ApplicationSchema.omit({
     id: true,
-    stage: true, // Default stage is applied, so don't allow it to be set on creation.
+    stage: true,
 }).extend({
     userId: UserSchema.shape.id, // Associate the application with a user
 });
