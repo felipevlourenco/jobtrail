@@ -7,6 +7,7 @@
         "dev": "tsx watch src/server.ts",
         "build": "tsc -p tsconfig.json",
         "start": "node dist/server.js",
+        "test": "vitest run",
         "clean": "rm -rf dist"
     },
     "keywords": [],
@@ -21,6 +22,7 @@
         "@types/node": "^24.19.2",
         "pino-pretty": "^13.2.0",
         "tsx": "^4.23.15",
-        "typescript": "^7.0.2"
+        "typescript": "^7.0.2",
+        "vitest": "^5.1.1"
     }
 }

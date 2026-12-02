@@ -3,71 +3,52 @@ import {
     CreateApplicationSchema,
     UpdateApplicationSchema,
 } from '@jobtrail/schemas';
-import { FastifyPluginAsync, FastifyReply } from 'fastify';
+import { FastifyPluginAsync } from 'fastify';
+import { HttpError } from '../errors.js';
 
-let applications: Application[] = [];
+const applications: Application[] = [];
 let nextId = 1;
 
 type IdRoute = { Params: { id: string } };
 
-const findIndexById = (id: string) =>
-    applications.findIndex((item) => item.id === Number(id));
+const findIndexOrThrow = (id: string) => {
+    const index = applications.findIndex((item) => item.id === Number(id));
 
-const notFound = (reply: FastifyReply) =>
-    reply.code(404).send({ error: 'Application not found' });
+    if (index === -1) {
+        throw new HttpError(404, `Application ${id} not found`);
+    }
 
-const invalid = (reply: FastifyReply) =>
-    reply.code(422).send({ error: 'Invalid application data' });
+    return index;
+};
 
 const applicationsRoutes: FastifyPluginAsync = async (app) => {
     app.get('/applications', async () => ({ data: applications }));
 
-    app.get<IdRoute>('/applications/:id', async (request, reply) => {
-        const application = applications[findIndexById(request.params.id)];
-
-        return application ? { data: application } : notFound(reply);
-    });
+    app.get<IdRoute>('/applications/:id', async (request) => ({
+        data: applications[findIndexOrThrow(request.params.id)],
+    }));
 
     app.post('/applications', async (request, reply) => {
-        const body = CreateApplicationSchema.safeParse(request.body);
+        const body = CreateApplicationSchema.parse(request.body);
 
-        if (!body.success) {
-            return invalid(reply);
-        }
-
-        const application: Application = { id: nextId++, ...body.data };
+        const application: Application = { id: nextId++, ...body };
         applications.push(application);
 
         return reply.code(201).send({ data: application });
     });
 
-    app.patch<IdRoute>('/applications/:id', async (request, reply) => {
-        const body = UpdateApplicationSchema.safeParse(request.body);
+    app.patch<IdRoute>('/applications/:id', async (request) => {
+        const body = UpdateApplicationSchema.parse(request.body);
+        const index = findIndexOrThrow(request.params.id);
 
-        if (!body.success) {
-            return invalid(reply);
-        }
-
-        const index = findIndexById(request.params.id);
-
-        if (index === -1) {
-            return notFound(reply);
-        }
-
-        const updated = { ...applications[index]!, ...body.data };
+        const updated = { ...applications[index]!, ...body };
         applications[index] = updated;
 
         return { data: updated };
     });
 
     app.delete<IdRoute>('/applications/:id', async (request, reply) => {
-        const index = findIndexById(request.params.id);
-
-        if (index === -1) {
-            return notFound(reply);
-        }
-
-        applications.splice(index, 1);
+        applications.splice(findIndexOrThrow(request.params.id), 1);
 
         return reply.code(204).send();
     });
