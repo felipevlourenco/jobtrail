@@ -1,5 +1,6 @@
 import fastify from 'fastify';
 import { errorHandler, notFoundHandler } from './errors.js';
+import databasePlugin from './plugins/database.js';
 import routes from './routes/index.js';
 
 const isDevelopment = process.env.NODE_ENV !== 'production';
@@ -27,6 +28,7 @@ export function buildApp() {
 
     app.setErrorHandler(errorHandler);
     app.setNotFoundHandler(notFoundHandler);
+    app.register(databasePlugin);
     app.register(routes);
 
     return app;
