@@ -41,9 +41,9 @@ export const CreateApplicationSchema = ApplicationSchema.omit({
 });
 export type CreateApplication = z.infer<typeof CreateApplicationSchema>;
 
-// Built from ApplicationSchema, not the create schema: its default would
-// still apply after .partial() and reset `stage` on unrelated updates.
-export const UpdateApplicationSchema = ApplicationSchema.omit({
-    id: true,
-}).partial();
+export const UpdateApplicationSchema = ApplicationSchema.omit({ id: true })
+    .partial()
+    .refine((data) => Object.keys(data).length > 0, {
+        message: 'Provide at least one field to update',
+    });
 export type UpdateApplication = z.infer<typeof UpdateApplicationSchema>;

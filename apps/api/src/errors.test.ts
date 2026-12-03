@@ -8,7 +8,10 @@ vi.mock('./plugins/database.js', async () => {
     return {
         default: fp(async (app) => {
             app.decorate('db', {
-                query: { users: { findFirst: async () => undefined } },
+                query: {
+                    users: { findFirst: async () => undefined },
+                    applications: { findFirst: async () => undefined },
+                },
             } as never);
         }),
     };
@@ -63,7 +66,7 @@ it('reports a missing body as a "body" error', async () => {
 });
 
 it('returns Problem Details when the application does not exist', async () => {
-    const uuid = '99999999-9999-9999-9999-999999999999';
+    const uuid = '00000000-0000-4000-8000-000000000000';
     const response = await app.inject({ url: `/applications/${uuid}` });
 
     expect(response.statusCode).toBe(404);
@@ -72,8 +75,8 @@ it('returns Problem Details when the application does not exist', async () => {
     );
     expect(response.json()).toMatchObject({
         status: 404,
-        detail: 'Route GET /applications/99999999-9999-9999-9999-999999999999 not found',
-        instance: '/applications/99999999-9999-9999-9999-999999999999',
+        detail: `Application ${uuid} not found`,
+        instance: `/applications/${uuid}`,
     });
 });
 

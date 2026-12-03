@@ -1,29 +1,37 @@
-import { CreateApplicationSchema } from '@jobtrail/schemas';
+import {
+    ApplicationSchema,
+    CreateApplicationSchema,
+    UpdateApplicationSchema,
+} from '@jobtrail/schemas';
 import { eq } from 'drizzle-orm';
 import { FastifyPluginAsync } from 'fastify';
 import { HttpError } from '../errors.js';
 import { applications, users } from './../db/schema.js';
 
-// const applications: Application[] = [];
-
 type IdRoute = { Params: { id: string } };
 
-// const findIndexOrThrow = (id: string) => {
-//     const index = applications.findIndex((item) => item.id === Number(id));
-
-//     if (index === -1) {
-//         throw new HttpError(404, `Application ${id} not found`);
-//     }
-
-//     return index;
-// };
-
 const applicationsRoutes: FastifyPluginAsync = async (app) => {
-    // app.get('/', async () => ({ data: applications }));
+    app.get('/', async () => {
+        const applications = await app.db.query.applications.findMany({});
 
-    // app.get<IdRoute>('/:id', async (request) => ({
-    //     data: applications[findIndexOrThrow(request.params.id)],
-    // }));
+        return { data: applications };
+    });
+
+    app.get<IdRoute>('/:id', async (request) => {
+        const { id } = ApplicationSchema.pick({ id: true }).parse(
+            request.params,
+        );
+
+        const application = await app.db.query.applications.findFirst({
+            where: eq(applications.id, id),
+        });
+
+        if (!application) {
+            throw new HttpError(404, `Application ${id} not found`);
+        }
+
+        return { data: application };
+    });
 
     app.post('/', async (request, reply) => {
         const body = CreateApplicationSchema.parse(request.body);
@@ -44,32 +52,45 @@ const applicationsRoutes: FastifyPluginAsync = async (app) => {
                 userId: user.id,
                 stage: 'applied', // Default stage is applied, so don't allow it to be set on creation.
             })
-            .returning({
-                id: applications.id,
-                company: applications.company,
-                role: applications.role,
-                stage: applications.stage,
-                userId: applications.userId,
-            });
+            .returning();
 
         return reply.code(201).send({ data: application });
     });
 
-    // app.patch<IdRoute>('/:id', async (request) => {
-    //     const body = UpdateApplicationSchema.parse(request.body);
-    //     const index = findIndexOrThrow(request.params.id);
+    app.patch<IdRoute>('/:id', async (request) => {
+        const { id } = ApplicationSchema.pick({ id: true }).parse(
+            request.params,
+        );
+        const body = UpdateApplicationSchema.parse(request.body);
 
-    //     const updated = { ...applications[index]!, ...body };
-    //     applications[index] = updated;
+        const [application] = await app.db
+            .update(applications)
+            .set(body)
+            .where(eq(applications.id, id))
+            .returning();
 
-    //     return { data: updated };
-    // });
+        if (!application) {
+            throw new HttpError(404, `Application ${id} not found`);
+        }
 
-    // app.delete<IdRoute>('/:id', async (request, reply) => {
-    //     applications.splice(findIndexOrThrow(request.params.id), 1);
+        return { data: application };
+    });
 
-    //     return reply.code(204).send();
-    // });
+    app.delete<IdRoute>('/:id', async (request, reply) => {
+        const { id } = ApplicationSchema.pick({ id: true }).parse(
+            request.params,
+        );
+
+        const value = await app.db
+            .delete(applications)
+            .where(eq(applications.id, id));
+
+        if (!value.rowCount) {
+            throw new HttpError(404, `Application ${id} not found`);
+        }
+
+        return reply.code(204).send();
+    });
 };
 
 export default applicationsRoutes;

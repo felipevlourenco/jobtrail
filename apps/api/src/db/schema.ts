@@ -56,7 +56,8 @@ export const applications = pgTable(
             .notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true })
             .defaultNow()
-            .notNull(),
+            .notNull()
+            .$onUpdate(() => new Date()),
     },
     (table) => [
         index('applications_user_id_idx').on(table.userId),
