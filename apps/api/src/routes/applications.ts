@@ -1,9 +1,10 @@
 import {
     ApplicationSchema,
     CreateApplicationSchema,
+    ListApplicationsQuerySchema,
     UpdateApplicationSchema,
 } from '@jobtrail/schemas';
-import { eq } from 'drizzle-orm';
+import { and, desc, eq, ilike, lt, or } from 'drizzle-orm';
 import { FastifyPluginAsync } from 'fastify';
 import { HttpError } from '../errors.js';
 import { applications, users } from './../db/schema.js';
@@ -11,10 +12,37 @@ import { applications, users } from './../db/schema.js';
 type IdRoute = { Params: { id: string } };
 
 const applicationsRoutes: FastifyPluginAsync = async (app) => {
-    app.get('/', async () => {
-        const applications = await app.db.query.applications.findMany({});
+    app.get('/', async (request) => {
+        const { limit, cursor, q, stage } = ListApplicationsQuerySchema.parse(
+            request.query,
+        );
 
-        return { data: applications };
+        const rows = await app.db
+            .select()
+            .from(applications)
+            .where(
+                and(
+                    cursor ? lt(applications.id, cursor) : undefined,
+                    stage ? eq(applications.stage, stage) : undefined,
+                    q
+                        ? or(
+                              ilike(applications.company, `%${q}%`),
+                              ilike(applications.role, `%${q}%`),
+                          )
+                        : undefined,
+                ),
+            )
+            .orderBy(desc(applications.id))
+            .limit(limit + 1);
+
+        const hasMore = rows.length > limit;
+        const data = hasMore ? rows.slice(0, limit) : rows;
+        const lastItemId = data.at(-1)?.id;
+
+        return {
+            data,
+            nextCursor: hasMore && lastItemId ? lastItemId : null,
+        };
     });
 
     app.get<IdRoute>('/:id', async (request) => {

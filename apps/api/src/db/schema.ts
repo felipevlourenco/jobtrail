@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
     index,
     pgEnum,
@@ -39,7 +40,9 @@ export const users = pgTable('users', {
 export const applications = pgTable(
     'applications',
     {
-        id: uuid('id').defaultRandom().primaryKey(),
+        id: uuid('id')
+            .primaryKey()
+            .default(sql`uuidv7()`),
         userId: uuid('user_id')
             .notNull()
             .references(() => users.id, { onDelete: 'cascade' }),
@@ -61,7 +64,7 @@ export const applications = pgTable(
     },
     (table) => [
         index('applications_user_id_idx').on(table.userId),
-        index('applications_status_idx').on(table.stage),
+        index('applications_stage_id_idx').on(table.stage, table.id),
     ],
 );
 

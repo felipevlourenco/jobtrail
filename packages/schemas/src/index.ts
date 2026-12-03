@@ -47,3 +47,10 @@ export const UpdateApplicationSchema = ApplicationSchema.omit({ id: true })
         message: 'Provide at least one field to update',
     });
 export type UpdateApplication = z.infer<typeof UpdateApplicationSchema>;
+
+export const ListApplicationsQuerySchema = z.object({
+    cursor: z.uuid().optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    stage: Stage.optional(),
+    q: z.string().trim().min(1).optional(),
+});
